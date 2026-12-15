@@ -92,40 +92,40 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| AUTH-01 | Pending | Pending |
-| AUTH-02 | Pending | Pending |
-| AUTH-03 | Pending | Pending |
-| AUTH-04 | Pending | Pending |
-| AUDIT-01 | Pending | Pending |
-| AUDIT-02 | Pending | Pending |
-| AUDIT-03 | Pending | Pending |
-| AUDIT-04 | Pending | Pending |
-| DOCS-01 | Pending | Pending |
-| DOCS-02 | Pending | Pending |
-| DOCS-03 | Pending | Pending |
-| PLAN-01 | Pending | Pending |
-| PLAN-02 | Pending | Pending |
-| PLAN-03 | Pending | Pending |
-| PLAN-04 | Pending | Pending |
-| PLAN-05 | Pending | Pending |
-| SBOX-01 | Pending | Pending |
-| SBOX-02 | Pending | Pending |
-| SBOX-03 | Pending | Pending |
-| SBOX-04 | Pending | Pending |
-| SBOX-05 | Pending | Pending |
-| MIGR-01 | Pending | Pending |
-| MIGR-02 | Pending | Pending |
-| MIGR-03 | Pending | Pending |
-| MIGR-04 | Pending | Pending |
-| PR-01 | Pending | Pending |
-| PR-02 | Pending | Pending |
-| PR-03 | Pending | Pending |
-| PR-04 | Pending | Pending |
+| AUTH-01 | Phase 1 | Pending |
+| AUTH-02 | Phase 1 | Pending |
+| AUTH-03 | Phase 1 | Pending |
+| AUTH-04 | Phase 3 | Pending |
+| AUDIT-01 | Phase 2 | Pending |
+| AUDIT-02 | Phase 2 | Pending |
+| AUDIT-03 | Phase 2 | Pending |
+| AUDIT-04 | Phase 2 | Pending |
+| DOCS-01 | Phase 2 | Pending |
+| DOCS-02 | Phase 2 | Pending |
+| DOCS-03 | Phase 2 | Pending |
+| PLAN-01 | Phase 1 | Pending |
+| PLAN-02 | Phase 1 | Pending |
+| PLAN-03 | Phase 2 | Pending |
+| PLAN-04 | Phase 2 | Pending |
+| PLAN-05 | Phase 5 | Pending |
+| SBOX-01 | Phase 3 | Pending |
+| SBOX-02 | Phase 3 | Pending |
+| SBOX-03 | Phase 3 | Pending |
+| SBOX-04 | Phase 3 | Pending |
+| SBOX-05 | Phase 3 | Pending |
+| MIGR-01 | Phase 4 | Pending |
+| MIGR-02 | Phase 4 | Pending |
+| MIGR-03 | Phase 4 | Pending |
+| MIGR-04 | Phase 4 | Pending |
+| PR-01 | Phase 5 | Pending |
+| PR-02 | Phase 5 | Pending |
+| PR-03 | Phase 5 | Pending |
+| PR-04 | Phase 5 | Pending |
 
 **Coverage:**
 - v1 requirements: 29 total
-- Mapped to phases: 0
-- Unmapped: 29
+- Mapped to phases: 29
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-12-15*
