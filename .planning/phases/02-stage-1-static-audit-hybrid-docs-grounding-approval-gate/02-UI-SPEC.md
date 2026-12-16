@@ -1,7 +1,8 @@
 ---
 phase: "2"
 slug: "stage-1-static-audit-hybrid-docs-grounding-approval-gate"
-status: draft
+status: approved
+reviewed_at: "2026-12-17"
 shadcn_initialized: false
 preset: "none - config-only web/components.json (new-york / slate / cssVariables; shadcn CLI and ui primitives not installed)"
 created: "2026-12-17"
@@ -370,26 +371,20 @@ The module has **no React imports** so it can be unit-tested with `node --test w
 
 ## UI Considerations
 
-Applicable state considerations resolved: 14 covered, 2 backstop, 0 unresolved.
+> Post-verification state-coverage probe: 11 surfaces, 58 applicable considerations, 0 unresolved. `resolved (explicit)` rows lift into `must_haves.truths` as strings; `resolved (backstop)` rows lift as flat-scalar markers `{ statement, verification: backstop }`.
 
-| Category | Element(s) | Status | Resolution / Reason |
-|----------|------------|--------|---------------------|
-| empty | list-collection (plan items) | ✅ covered | Zero plan items renders the "No upgrade items found" empty state with current/target Python summary and no tier sections. |
-| empty | list-collection (filtered results) | ✅ covered | Zero filter/search matches renders "No items match these filters" with a `Clear filters` button and result count `Showing 0 of {total} items`. |
-| empty | list-collection (citations) | ✅ covered | Items with zero citations render the Ungrounded block with reason label + checked timestamp instead of an empty citation list. |
-| empty | static-content (runtime signals) | ✅ covered | No detected signals renders `Current Python: not detected (no requires-python, .python-version, Dockerfile, or CI signals).` and disables the `All signals (0)` disclosure. |
-| loading | list-collection (audit fetch) | ✅ covered | While `["run-audit", runId]` is loading render 3 skeleton card rows (`animate-pulse`, `rounded-lg bg-surface-elevated`); while `AUDITING`/`PLANNING` render the planning placeholder (`Loader2 animate-spin` + copy) and no stale items. |
-| loading | interactive-control | ✅ covered | Approve / Request re-plan / Cancel buttons and dialog confirms disable and show pending labels (`Approving…`, `Requesting re-plan…`, `Cancelling…`) during mutations; target presets are disabled while recomputing. |
-| error | list-collection (audit load) | ✅ covered | Load failure renders the error card with a `Retry loading plan` button (`Couldn't load the audit report and plan…`); a 409 renders the "Plan revision changed" modal and disables approve until `Reload latest plan`. |
-| error | form (approval/cancel/replan submission) | ✅ covered | 422/500/network failures render an inline danger banner using the server `detail` and preserve selections; dialog errors render inside the dialog; 409 on replan/cancel reloads run status. |
-| populated | list-collection | ✅ covered | Four collapsible tier sections in fixed order (Blockers, Breaking SDK & Dependency Migrations, Safe Syntax & Runtime Upgrades, Informational audit findings) with counts; item cards show toggle, title, kind, current→target versions, severity chip, grounding chip; details expand to findings (`file:line`) and version-pinned citations. |
-| partial | list-collection | ✅ covered | Ungrounded items show the warning/blocker badge plus `Reason: … · checked {timestamp}`; unparsable/unknown manifests appear as explicit findings with `file_path`; missing current Python renders `Not detected`; deferred items keep their card at `opacity-70` with the deferred note. |
-| partial | form | ✅ covered | Unselected/unselectable blockers surface in the summary (`N blocker(s) deferred — acknowledgement required before approval.`) and gate approval behind the acknowledgement modal. |
-| overflow | list-collection | ✅ covered | At most 8 findings and 8 citations render per expanded item, with `Show {n} more findings` / `Show {n} more citations`; page scrolls vertically with no horizontal overflow. |
-| overflow | static-content | 🧪 backstop | Held-out visual UI-state test: 160-char file path, 200-char citation URL, and long package name must wrap/break inside the card without horizontal page scroll (verification: backstop). |
-| zero-one-many | list-collection | ✅ covered | Counts use singular/plural (`1 item` / `N items`); a single item renders the identical card; zero results follow the empty states; toolbar shows `Showing {shown} of {total} items`. |
-| long-text | static-content | 🧪 backstop | Held-out long-content visual test: long ungrounded reason and multi-line finding detail wrap within the item card and dialog without clipping or overlapping controls (verification: backstop). |
-| long-text | interactive-control | ✅ covered | Checkbox aria-labels, chip labels, tab labels and button text wrap/truncate inside their controls; the action bar and tab bar use `flex-wrap` so controls never overflow the viewport. |
+| Category | Elements | Status | Statement |
+|----------|----------|--------|-----------|
+| empty | E2, E3, E4, E6, E11 | resolved (explicit) | Zero plan items renders "No upgrade items found"; zero filter/search matches renders "No items match these filters" with a Clear filters button; items with no citations render the Ungrounded block with reason and checked timestamp; no runtime signals renders "Current Python: not detected" and disables All signals (0). |
+| loading | E1, E2, E3, E4, E5, E6, E7, E8, E9, E10, E11 | resolved (explicit) | While the audit fetch is loading, 3 skeleton cards render; during AUDITING/PLANNING the planning placeholder renders and no stale items are shown; mutation controls disable with pending labels; tabs and StageStepper never render blank. |
+| error | E1, E2, E3, E4, E5, E6, E7, E8, E9, E10, E11 | resolved (explicit) | Load failure renders the error card with a Retry loading plan button; a 409 renders the Plan revision changed modal with Reload latest plan and disables approve; 422/500/network failures render an inline danger banner using the server detail and preserve selections; dialog errors render inside the dialog. |
+| populated | E3, E4, E11 | resolved (explicit) | Four collapsible tiers render in fixed order (Blockers, Breaking SDK & Dependency Migrations, Safe Syntax & Runtime Upgrades, Informational audit findings) with counts; cards show toggle, title, kind, current→target versions, severity chip, and grounding chip; details expand to findings at file:line and version-pinned citations. |
+| partial | E2, E3, E4, E6, E11 | resolved (explicit) | Ungrounded items show a warning/blocker badge with reason and checked timestamp; unknown/unparsable manifests appear as explicit findings with file_path; missing current Python renders Not detected; deferred items stay at opacity-70 with the deferred note; unselected blockers surface the acknowledgement requirement and gate approval behind the modal. |
+| zero-one-many | E3, E4, E11 | resolved (explicit) | Counts use singular/plural ("1 item" / "N items"); a single item renders the identical card; zero results follow the empty states; the toolbar shows "Showing {shown} of {total} items". |
+| overflow | E1, E2, E3, E4, E7, E8, E9, E10, E11 | resolved (backstop) | verification: backstop — held-out visual UI-state test: a 160-char file path, 200-char citation URL, and long package name wrap/break inside the card without horizontal page scroll; findings and citations cap at 8 visible entries with "Show N more". |
+| long-text | E1, E2, E3, E4, E5, E6, E7, E8, E9, E10, E11 | resolved (backstop) | verification: backstop — held-out long-content visual test: long ungrounded reasons and multi-line finding details wrap within the item card and dialog without clipping or overlapping controls. |
+
+Element map: E1 two-tab shell; E2 plan header; E3 filter/search toolbar; E4 tier sections and plan-item cards; E5 approval action bar; E6 blocker acknowledgement modal; E7 409 stale-revision modal; E8 re-plan/cancel dialogs; E9 approved snapshot; E10 StageStepper; E11 audit loading/empty/error views.
 
 ---
 
@@ -406,12 +401,12 @@ Notes: `web/components.json` is present (style `new-york`, baseColor `slate`, `c
 
 ## Checker Sign-Off
 
-- [ ] Dimension 1 Copywriting: PASS
-- [ ] Dimension 2 Visuals: PASS
-- [ ] Dimension 3 Color: PASS
-- [ ] Dimension 4 Typography: PASS
-- [ ] Dimension 5 Spacing: PASS
-- [ ] Dimension 6 Registry Safety: PASS
-- [ ] Dimension 7 Inventory Provenance: PASS
+- [x] Dimension 1 Copywriting: PASS
+- [x] Dimension 2 Visuals: PASS (FLAG — non-blocking: declare a per-state primary visual anchor and an accessible name for the icon-only citation link)
+- [x] Dimension 3 Color: PASS
+- [x] Dimension 4 Typography: PASS
+- [x] Dimension 5 Spacing: PASS
+- [x] Dimension 6 Registry Safety: PASS
+- [x] Dimension 7 Inventory Provenance: PASS
 
-**Approval:** pending
+**Approval:** approved 2026-12-17
