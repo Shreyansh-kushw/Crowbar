@@ -9,9 +9,9 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### GitHub Connection & Security
 
-- [ ] **AUTH-01**: User can connect public and private GitHub repositories via OAuth or Personal Access Token (PAT) in the self-hosted dashboard
-- [ ] **AUTH-02**: System encrypts stored GitHub tokens at rest and performs host-side shallow clones pinned to an immutable `base_commit_sha` via ephemeral `GIT_ASKPASS` without writing secrets into `.git/config`
-- [ ] **AUTH-03**: System scrubs GitHub tokens, LLM API keys, and credential patterns from all persisted logs and live SSE streams
+- [x] **AUTH-01**: User can connect public and private GitHub repositories via OAuth or Personal Access Token (PAT) in the self-hosted dashboard
+- [x] **AUTH-02**: System encrypts stored GitHub tokens at rest and performs host-side shallow clones pinned to an immutable `base_commit_sha` via ephemeral `GIT_ASKPASS` without writing secrets into `.git/config`
+- [x] **AUTH-03**: System scrubs GitHub tokens, LLM API keys, and credential patterns from all persisted logs and live SSE streams
 - [ ] **AUTH-04**: System never passes host secrets, GitHub PATs, or LLM API keys into target-repo Docker sandbox containers
 
 ### Stage 1 Static Discovery & Auditing
@@ -29,8 +29,8 @@ Requirements for initial release. Each maps to roadmap phases.
 
 ### Dashboard, Approval Gate & Live Progress
 
-- [ ] **PLAN-01**: System persists run state, audit findings, upgrade plans, and execution logs in PostgreSQL across long-running background jobs and server restarts
-- [ ] **PLAN-02**: User can view real-time stage progress and streaming execution logs via Server-Sent Events (SSE) and browse historical runs per repository
+- [x] **PLAN-01**: System persists run state, audit findings, upgrade plans, and execution logs in PostgreSQL across long-running background jobs and server restarts
+- [x] **PLAN-02**: User can view real-time stage progress and streaming execution logs via Server-Sent Events (SSE) and browse historical runs per repository
 - [ ] **PLAN-03**: System pauses execution at a durable `AWAITING_APPROVAL` gate after Stage 1 and never modifies repository code or launches target execution prior to approval
 - [ ] **PLAN-04**: User can inspect the structured Stage 1 audit report (severities, current vs target versions, affected call sites, doc citations) and selectively toggle individual dependency or migration items on/off before approving
 - [ ] **PLAN-05**: User can inspect proposed changes in a human-readable side-by-side diff and audit viewer inside the dashboard
@@ -92,9 +92,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| AUTH-01 | Phase 1 | Pending |
-| AUTH-02 | Phase 1 | Pending |
-| AUTH-03 | Phase 1 | Pending |
+| AUTH-01 | Phase 1 | Complete |
+| AUTH-02 | Phase 1 | Complete |
+| AUTH-03 | Phase 1 | Complete |
 | AUTH-04 | Phase 3 | Pending |
 | AUDIT-01 | Phase 2 | Pending |
 | AUDIT-02 | Phase 2 | Pending |
@@ -103,8 +103,8 @@ Which phases cover which requirements. Updated during roadmap creation.
 | DOCS-01 | Phase 2 | Pending |
 | DOCS-02 | Phase 2 | Pending |
 | DOCS-03 | Phase 2 | Pending |
-| PLAN-01 | Phase 1 | Pending |
-| PLAN-02 | Phase 1 | Pending |
+| PLAN-01 | Phase 1 | Complete |
+| PLAN-02 | Phase 1 | Complete |
 | PLAN-03 | Phase 2 | Pending |
 | PLAN-04 | Phase 2 | Pending |
 | PLAN-05 | Phase 5 | Pending |

@@ -30,7 +30,16 @@ Decimal phases appear between their surrounding integers in numeric order.
   2. Triggering a run performs a host-side shallow clone pinned to an immutable `base_commit_sha` using encrypted tokens and ephemeral `GIT_ASKPASS`, with zero credentials written to `.git/config`.
   3. User can monitor real-time stage progress and streaming logs via SSE, browse historical runs per repository, and resume observing active runs cleanly across worker or server restarts.
   4. Persisted database logs and live SSE streams automatically scrub GitHub tokens, LLM API keys, and credential patterns before storage or transmission.
-**Plans:** TBD
+**Plans:** 7 plans
+
+Plans:
+- [x] 01-01-PLAN.md — Package legitimacy gate, 6-service Compose topology & FastAPI /health + /api/v1/health tracer
+- [x] 01-02-PLAN.md — PostgreSQL schema, 14-state RunState FSM, AsyncPostgresSaver & Alembic isolation
+- [x] 01-03-PLAN.md — MultiFernet token vault, SecretScrubber, GIT_ASKPASS clone & workspace TTL
+- [x] 01-04-PLAN.md — Auth/Repos/Runs APIs, LangGraph worker, startup recovery & replayable SSE
+- [x] 01-05-PLAN.md — Next.js 16 standalone scaffold, PostCSS/ESLint, BFF security unit tests & auth routes
+- [x] 01-06-PLAN.md — BFF API/SSE proxy routes, AppShell sidebar, React Query layout, /login & /health
+- [x] 01-07-PLAN.md — Connections/Repos/Run History UI, StageStepper, live SSE LogTerminal & Phase 1 gate
 **UI hint**: yes
 
 ### Phase 2: Stage 1 Static Audit, Hybrid Docs Grounding & Approval Gate
@@ -90,7 +99,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Control Plane Foundation, Auth & Durable State Machine | 0/0 | Not started | - |
+| 1. Control Plane Foundation, Auth & Durable State Machine | 7/7 | Complete (automated) | 2026-12-16 |
 | 2. Stage 1 Static Audit, Hybrid Docs Grounding & Approval Gate | 0/0 | Not started | - |
 | 3. Isolated Docker Sandbox & Baseline Characterization | 0/0 | Not started | - |
 | 4. Stage 2 Hybrid Migration Engine | 0/0 | Not started | - |
