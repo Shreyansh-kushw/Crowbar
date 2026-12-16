@@ -56,5 +56,10 @@ async def create_checkpointer(
     )
     await pool.open()
     checkpointer = AsyncPostgresSaver(pool)
-    await checkpointer.setup()
+    async with pool.connection() as conn:
+        await conn.execute("SELECT pg_advisory_lock(7421983)")
+        try:
+            await checkpointer.setup()
+        finally:
+            await conn.execute("SELECT pg_advisory_unlock(7421983)")
     return pool, checkpointer

@@ -224,8 +224,24 @@ async def test_create_checkpointer_pool_invariants(
     test_settings: Settings,
 ) -> None:
     captured_pool_args: dict[str, Any] = {}
+    advisory_sql: list[str] = []
+    fake_conn = MagicMock()
+
+    async def _fake_exec(sql: str) -> None:
+        advisory_sql.append(sql)
+
+    fake_conn.execute = AsyncMock(side_effect=_fake_exec)
+
+    class _FakeConnCtx:
+        async def __aenter__(self) -> MagicMock:
+            return fake_conn
+
+        async def __aexit__(self, *args: object) -> None:
+            return None
+
     fake_pool = MagicMock()
     fake_pool.open = AsyncMock()
+    fake_pool.connection = MagicMock(return_value=_FakeConnCtx())
     fake_checkpointer = MagicMock()
     fake_checkpointer.setup = AsyncMock()
 
@@ -258,6 +274,8 @@ async def test_create_checkpointer_pool_invariants(
     assert captured_pool_args["saver_pool"] is fake_pool
     fake_pool.open.assert_awaited_once()
     fake_checkpointer.setup.assert_awaited_once()
+    assert any("pg_advisory_lock" in s for s in advisory_sql)
+    assert any("pg_advisory_unlock" in s for s in advisory_sql)
 
 
 async def test_create_db_engine_configures_expire_on_commit_false(
