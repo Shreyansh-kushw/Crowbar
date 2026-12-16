@@ -1,7 +1,7 @@
 ---
 phase: 01-control-plane-foundation-auth-durable-state-machine
-status: verified_with_human_uat_pending
-verified: 2026-12-16T17:18:00Z
+status: passed
+verified: 2026-12-16T23:10:00Z
 requirements: [AUTH-01, AUTH-02, AUTH-03, PLAN-01, PLAN-02]
 ---
 
@@ -9,7 +9,7 @@ requirements: [AUTH-01, AUTH-02, AUTH-03, PLAN-01, PLAN-02]
 
 **Phase:** `01-control-plane-foundation-auth-durable-state-machine`
 **Goal:** Users can connect public and private GitHub repositories securely from a self-hosted dashboard and trigger durable, restart-safe background runs with live redacted progress streaming.
-**Verdict:** **PASS (Automated Gate Green; Live Docker Compose Human UAT Pending Docker Daemon)**
+**Verdict:** **PASS (Automated Gate & Live 6-Service Docker Compose UAT 5/5 Green)**
 
 ---
 
@@ -49,7 +49,13 @@ requirements: [AUTH-01, AUTH-02, AUTH-03, PLAN-01, PLAN-02]
 
 ---
 
-## 4. Remaining Environment-Dependent Checks
+## 4. Live Docker Compose UAT Summary (`01-UAT.md`)
 
-1. **Docker Daemon Offline (`docker info` rc=1):** Docker Desktop is not currently running on this workstation, so live containerized tests (`docker compose up --build`, live PostgreSQL `test_live_postgres_alembic_and_checkpointer_integration`, and browser UAT of worker restart recovery) remain to be run once Docker Desktop is started.
-2. **Uncommitted Working Tree:** `git commit` inside the sandbox cannot create `.git/index.lock` (`Permission denied`), so all Phase 1 code and planning artifacts remain clean in the working tree awaiting host-side `git add` / `git commit`.
+All 5 end-to-end UAT checks passed against the running 6-service Docker Compose stack (`http://localhost:3000`):
+1. Root `/` redirect, passphrase `/login`, `HttpOnly` cookie session, and persistent `AppShell` sidebar verified.
+2. `/health` confirmed live `postgres: ok`, `valkey: ok`, `workspace_writable: true`, `auth_mode: passphrase`.
+3. `/connections` validated GitHub PATs and masked hints without exposing raw tokens.
+4. `/repositories` + `ConnectRepoDrawer` onboarded a repository and triggered live run `b8b19433-ebe2-4afe-9968-eacb43050999`.
+5. `/runs/[id]` streamed `#001`–`#004` via SSE (`base_commit_sha=89a819c11b2e6450c8402323f75b2b0a491d27ca`), replayed cleanly on refresh without duplicates, and `.git/config` inside `worker` contained zero embedded credentials.
+
+Three real-world container startup issues uncovered during UAT (`backend/Dockerfile` uv binary copy stage, Postgres 18 `/var/lib/postgresql` mount path, and `pg_advisory_lock` around `AsyncPostgresSaver.setup()`) were fixed, tested (`66 passed, 1 skipped` in host pytest; clean cold-start in Docker), and committed (`265cf54`, `17e948f`).

@@ -99,7 +99,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Control Plane Foundation, Auth & Durable State Machine | 7/7 | Complete (automated) | 2026-12-16 |
+| 1. Control Plane Foundation, Auth & Durable State Machine | 7/7 | Complete | 2026-12-16 |
 | 2. Stage 1 Static Audit, Hybrid Docs Grounding & Approval Gate | 0/0 | Not started | - |
 | 3. Isolated Docker Sandbox & Baseline Characterization | 0/0 | Not started | - |
 | 4. Stage 2 Hybrid Migration Engine | 0/0 | Not started | - |
