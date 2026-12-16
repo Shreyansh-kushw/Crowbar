@@ -1,0 +1,159 @@
+services:
+  web:
+    build:
+      context: ./web
+    ports:
+      - "3000:3000"
+    environment:
+      CROWBAR_API_URL: http://api:8000
+      CROWBAR_COOKIE_SECURE: ${CROWBAR_COOKIE_SECURE:-false}
+      CROWBAR_DEV_BYPASS_AUTH: ${CROWBAR_DEV_BYPASS_AUTH:-false}
+      GITHUB_OAUTH_CLIENT_ID: ${GITHUB_OAUTH_CLIENT_ID:-}
+      CROWBAR_PUBLIC_URL: ${CROWBAR_PUBLIC_URL:-http://localhost:3000}
+    depends_on:
+      api:
+        condition: service_healthy
+    networks:
+      - control-plane
+    restart: unless-stopped
+
+  api:
+    build:
+      context: ./backend
+    command: sh -c "alembic upgrade head && uvicorn crowbar.main:app --host 0.0.0.0 --port 8000"
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://crowbar:crowbar@postgres:5432/crowbar}
+      VALKEY_URL: ${VALKEY_URL:-redis://valkey:6379/0}
+      CROWBAR_ENCRYPTION_KEY: ${CROWBAR_ENCRYPTION_KEY:-}
+      CROWBAR_JWT_SECRET: ${CROWBAR_JWT_SECRET:-}
+      CROWBAR_ADMIN_PASSPHRASE: ${CROWBAR_ADMIN_PASSPHRASE:-}
+      CROWBAR_DEV_BYPASS_AUTH: ${CROWBAR_DEV_BYPASS_AUTH:-false}
+      CROWBAR_COOKIE_SECURE: ${CROWBAR_COOKIE_SECURE:-false}
+      CROWBAR_WORKSPACE_DIR: ${CROWBAR_WORKSPACE_DIR:-/var/lib/crowbar/workspaces}
+      CROWBAR_WORKSPACE_TTL_HOURS: ${CROWBAR_WORKSPACE_TTL_HOURS:-72}
+      GITHUB_OAUTH_CLIENT_ID: ${GITHUB_OAUTH_CLIENT_ID:-}
+      GITHUB_OAUTH_CLIENT_SECRET: ${GITHUB_OAUTH_CLIENT_SECRET:-}
+      CROWBAR_PUBLIC_URL: ${CROWBAR_PUBLIC_URL:-http://localhost:3000}
+    volumes:
+      - workspaces:/var/lib/crowbar/workspaces
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - control-plane
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: ./backend
+    command: taskiq worker crowbar.orchestrator.broker:broker
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://crowbar:crowbar@postgres:5432/crowbar}
+      VALKEY_URL: ${VALKEY_URL:-redis://valkey:6379/0}
+      CROWBAR_ENCRYPTION_KEY: ${CROWBAR_ENCRYPTION_KEY:-}
+      CROWBAR_JWT_SECRET: ${CROWBAR_JWT_SECRET:-}
+      CROWBAR_ADMIN_PASSPHRASE: ${CROWBAR_ADMIN_PASSPHRASE:-}
+      CROWBAR_DEV_BYPASS_AUTH: ${CROWBAR_DEV_BYPASS_AUTH:-false}
+      CROWBAR_WORKSPACE_DIR: ${CROWBAR_WORKSPACE_DIR:-/var/lib/crowbar/workspaces}
+      CROWBAR_WORKSPACE_TTL_HOURS: ${CROWBAR_WORKSPACE_TTL_HOURS:-72}
+      GITHUB_OAUTH_CLIENT_ID: ${GITHUB_OAUTH_CLIENT_ID:-}
+      GITHUB_OAUTH_CLIENT_SECRET: ${GITHUB_OAUTH_CLIENT_SECRET:-}
+      CROWBAR_PUBLIC_URL: ${CROWBAR_PUBLIC_URL:-http://localhost:3000}
+      DOCKER_HOST: tcp://docker-socket-proxy:2375
+    volumes:
+      - workspaces:/var/lib/crowbar/workspaces
+    depends_on:
+      postgres:
+        condition: service_healthy
+      valkey:
+        condition: service_healthy
+      docker-socket-proxy:
+        condition: service_started
+    networks:
+      - control-plane
+      - sandbox-control
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:18.7-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-crowbar}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-crowbar}
+      POSTGRES_DB: ${POSTGRES_DB:-crowbar}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-crowbar} -d ${POSTGRES_DB:-crowbar}",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - control-plane
+    restart: unless-stopped
+
+  valkey:
+    image: valkey/valkey:9.2.2-alpine
+    volumes:
+      - valkey_data:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - control-plane
+    restart: unless-stopped
+
+  docker-socket-proxy:
+    image: tecnativa/docker-socket-proxy:latest
+    # On SELinux-enabled hosts (Fedora/RHEL), uncomment if Docker socket access is denied:
+    # security_opt:
+    #   - label=disable
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      CONTAINERS: 1
+      IMAGES: 1
+      NETWORKS: 1
+      EXEC: 1
+      POST: 1
+      VOLUMES: 0
+      SWARM: 0
+      SECRETS: 0
+      SYSTEM: 0
+      AUTH: 0
+    networks:
+      - sandbox-control
+    restart: unless-stopped
+
+networks:
+  control-plane:
+    driver: bridge
+  sandbox-control:
+    driver: bridge
+    internal: true
+
+volumes:
+  pg_data:
+  valkey_data:
+  workspaces:
