@@ -2,8 +2,8 @@
 phase: "2"
 slug: "stage-1-static-audit-hybrid-docs-grounding-approval-gate"
 status: draft
-shadcn_initialized: true
-preset: "new-york / slate / cssVariables"
+shadcn_initialized: false
+preset: "none - config-only web/components.json (new-york / slate / cssVariables; shadcn CLI and ui primitives not installed)"
 created: "2026-12-17"
 ---
 
@@ -87,7 +87,7 @@ Declared values (must be multiples of 4):
 | 2xl | 48px | Empty/planning state vertical rhythm; modal title-to-body separation |
 | 3xl | 64px | Page-level spacing only (centered empty/cancelled states) |
 
-Exceptions: icon-only and checkbox toggle hit targets are **44×44px minimum** (accessibility touch target, not a layout token; a multiple of 4). Existing Phase 1 chrome keeps its shipped `p-5` (20px) / `gap-3` (12px) spacing unchanged; all **new** Phase 2 components use only the 7 tokens above. No spacing value outside multiples of 4.
+Exceptions: icon-only and checkbox toggle hit targets are **44×44px minimum** (accessibility touch target, not a layout token; a multiple of 4 — the only non-scale spacing value permitted in new Phase 2 components). Pre-existing Phase 1 chrome (`AppShell`, `StageStepper`, `LogTerminal`) keeps its shipped spacing unchanged and is out of scope for this scale. All spacing utilities specified for **new** Phase 2 components below use only the 7 tokens above (4 / 8 / 16 / 24 / 32 / 48 / 64px); no 2px, 6px, 10px, 12px or 20px utilities.
 
 ---
 
@@ -146,7 +146,7 @@ Severity & state chip mapping (D-11 taxonomy — four severities; Info is **not*
 | Ungrounded (mechanical warning) | `bg-warning/15 text-warning border-warning/40` | `AlertTriangle` |
 | Approved / locked | `bg-success/15 text-success border-success/30` | `Lock` |
 
-All chips are `inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold` (12px / 600). Color is never the only signal — every chip carries a text label (and icon where noted).
+All chips are `inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs font-semibold` (12px / 600). Color is never the only signal — every chip carries a text label (and icon where noted).
 
 ---
 
@@ -157,7 +157,7 @@ All chips are `inline-flex items-center gap-1 rounded-full border px-2 py-0.5 te
 | Primary CTA | `Approve selected items` |
 | Empty state heading | `No upgrade items found` |
 | Empty state body | `No outdated packages, deprecated syntax, or breaking SDK usages were detected for target Python {target}. Nothing to approve.` |
-| Error state | `Couldn't load the audit report and plan. Check the control-plane connection and choose Retry.` (Retry button label: `Retry`) |
+| Error state | `Couldn't load the audit report and plan. Check the control-plane connection.` — button `Retry loading plan` |
 | Destructive confirmation | `Reject and cancel this run? This marks the run CANCELLED and closes plan review. No repository files have been modified.` — confirm `Cancel run`, dismiss `Keep reviewing` |
 
 Additional Phase 2 copy (all strings are exact UI copy):
@@ -177,10 +177,10 @@ Additional Phase 2 copy (all strings are exact UI copy):
 | Selection summary | `{selected} of {total} selected · {deferred} deferred` |
 | Zero-selection helper | `Select at least one item to approve.` |
 | Deferred blocker notice | `{count} blocker(s) deferred — acknowledgement required before approval.` (singular `1 blocker deferred …`) |
-| Stale revision modal (409) | Heading `Plan revision changed` · body `A newer plan revision (Revision {revision}) is now available. Reload to review it before approving; your previous toggle selections were discarded.` · primary `Reload latest plan` · secondary `Dismiss` |
+| Stale revision modal (409) | Heading `Plan revision changed` · body `A newer plan revision (Revision {revision}) is now available. Reload to review it before approving; your previous toggle selections were discarded.` · primary `Reload latest plan` · secondary `Dismiss notice` |
 | Blocker acknowledgement modal | Heading `Approve with deferred blockers?` · body `You left {count} blocker item(s) unselected. They will be recorded in the approval snapshot as deferred and will not be fixed in this run.` · checkbox `I understand these blockers will be deferred` · confirm `Acknowledge & approve` · cancel `Back to plan` |
 | Request re-plan dialog | Heading `Request re-plan for Python {target}?` · body `Recomputes target-dependent findings and plan items. All toggle changes are discarded and defaults restored.` · confirm `Request re-plan` · cancel `Keep current plan` |
-| Target selector helper | `Current Python: {version} (inferred from {source})` · absent: `Current Python: not detected (no requires-python, .python-version, Dockerfile, or CI signals).` · all-signals toggle `All signals ({n})` |
+| Target selector helper | `Current Python: {version} (inferred from {source_path})` · absent: `Current Python: not detected (no requires-python, .python-version, Dockerfile, or CI signals).` · all-signals toggle `All signals ({n})` |
 | Approved snapshot banner | `Plan approved — run parked awaiting Stage 2` · meta `Approved by {approver} at {timestamp} · Revision {revision} · Hash {short_hash} · Target Python {target}` |
 | Read-only lock note | `Approved plans are locked. Changes are not allowed after approval.` |
 | Cancelled states | Banner `Run cancelled — plan review is closed.` · no-plan empty `Run cancelled before a plan was generated.` |
@@ -205,11 +205,11 @@ This section is the authoritative spec for new UI behavior on `/runs/[id]`. No n
 
 - Existing metadata card stays above the tabs (status pill, branch, `base_commit_sha`, `Restart-Resumed` badge, clone/inventory stats, `error_summary`).
 - Below it render a two-tab bar: **`Overview & Logs`** (existing `StageStepper` + `LogTerminal`, unchanged) and **`Audit & Plan`**.
-- Tab bar styling: `inline-flex flex-wrap items-center gap-1 rounded-lg border border-border bg-surface p-1`; each tab `role="tab"` is a `<button>` with `px-3 py-1.5 rounded-md text-xs font-semibold border`; active = `bg-accent/15 text-accent border-accent/30`, inactive = `text-muted border-transparent hover:text-foreground hover:bg-surface-elevated`; keyboard Left/Right arrow navigation, `aria-selected`, `role="tabpanel"` with `aria-labelledby`.
+- Tab bar styling: `inline-flex flex-wrap items-center gap-1 rounded-lg border border-border bg-surface p-1`; each tab `role="tab"` is a `<button>` with `px-4 py-2 rounded-md text-xs font-semibold border`; active = `bg-accent/15 text-accent border-accent/30`, inactive = `text-muted border-transparent hover:text-foreground hover:bg-surface-elevated`; keyboard Left/Right arrow navigation, `aria-selected`, `role="tabpanel"` with `aria-labelledby`.
 - **Default tab / persistence:** if `?tab=audit` or `?tab=overview` is present it wins. Otherwise default to `Audit & Plan` when `effectiveStatus` is `AWAITING_APPROVAL` or `PREPARING_SANDBOX`; otherwise `Overview & Logs`. Switching tabs updates `?tab=` with `router.replace(..., { scroll: false })` so refresh/deep-link keeps the tab. No route change.
 - **Attention badge on "Audit & Plan"** (inside the tab button, trailing):
   - `AWAITING_APPROVAL` and no approval yet → amber pill `bg-warning/15 text-warning border-warning/40` with `AlertTriangle` + `Action needed`.
-  - `PLANNING` → neutral/accent pill with `Loader2 animate-spin` + `Building plan` (not an attention badge).
+  - `PLANNING` → neutral pill `bg-surface-elevated text-muted border-border` with `Loader2 animate-spin` + `Building plan` (not an attention badge; no accent).
   - `PREPARING_SANDBOX` with approval → success pill `CheckCircle2` + `Approved`.
   - Other statuses → no badge.
 - **Run status pill:** extend `statusBadgeClass` so `AWAITING_APPROVAL` returns warning tokens (`bg-warning/15 text-warning border-warning/30`) and `PREPARING_SANDBOX` returns success tokens (`bg-success/15 text-success border-success/30`); existing mappings stay.
@@ -244,7 +244,7 @@ This section is the authoritative spec for new UI behavior on `/runs/[id]`. No n
   - Cancel: `POST runs/{runId}/cancel` with `{}`.
 - SSE: reuse existing `useRunEvents` on the page. On `stage_changed` for `PLANNING`, `AWAITING_APPROVAL`, `PREPARING_SANDBOX`, or `CANCELLED`, invalidate `["run", runId]` and `["run-audit", runId]`. Prefer `stage_changed` for all Phase 2 transitions. If new `event_type` names are added (e.g. `audit_completed`, `plan_revised`), they **must** also be appended to `EVENT_NAMES` in `web/src/hooks/useRunEvents.ts` (the listener silently drops unlisted names).
 
-### 3. Plan header card (`bg-surface rounded-xl border border-border p-5 space-y-4`)
+### 3. Plan header card (`bg-surface rounded-xl border border-border p-4 space-y-4`)
 
 - **Line 1:** `Heading` "Stage 1 Report" + revision pill `Revision {n}` + mono short hash (`{content_hash.slice(0, 12)}`) with a `Copy hash` icon button (copies the full hash, label flips to `Copied` for 1.8 s) + grounding/revision status.
 - **Line 2 — three responsive columns (`grid grid-cols-1 md:grid-cols-3 gap-4`):**
@@ -255,12 +255,12 @@ This section is the authoritative spec for new UI behavior on `/runs/[id]`. No n
 
 ### 4. Filter & search toolbar
 
-- Container `rounded-xl border border-border bg-surface p-4 space-y-3`.
+- Container `rounded-xl border border-border bg-surface p-4 space-y-4`.
 - Row 1: search input (`flex-1 min-w-[220px]`, `Search` icon left, `X` clear button when non-empty, placeholder per Copywriting Contract, `focus:outline-none focus:border-accent`) + result count text right (`Showing {shown} of {total} items`, muted 12px).
 - Row 2: two chip groups, each single-select (AND across groups) with `aria-pressed` on toggle buttons and `role="group"` labels `Severity filter` / `Category filter`:
   - Severity: `All`, `Blocker`, `High`, `Medium`, `Low`.
   - Category: `All`, `Dependency`, `Runtime & Syntax`, `Stdlib`, `Build hazard`, `SDK / API`, `Manifest warning`.
-  - Chip styling: `rounded-full border px-2.5 py-1 text-xs font-semibold`; active `bg-accent/15 text-accent border-accent/30`; inactive `bg-surface-elevated text-muted border-border hover:text-foreground`.
+  - Chip styling: `rounded-full border px-2 py-1 text-xs font-semibold`; active `bg-accent/15 text-accent border-accent/30`; inactive `bg-surface-elevated text-muted border-border hover:text-foreground`.
 - `Clear filters` text button appears whenever query or any chip is non-default; resets severity `All`, category `All`, query `""`.
 - Search is case-insensitive substring match over item `title`, `package`, finding `code`/`title`/`file_path`, and citation `title`. Informational findings are visible when severity = `All` and category/query match.
 
@@ -275,14 +275,14 @@ Fixed order and content:
 | 3 | `safe_upgrades` | `Safe Syntax & Runtime Upgrades` | collapsed | independent; default ON (D-10) |
 | 4 | `informational` | `Informational audit findings` | collapsed | none (read-only, never counted/approved) |
 
-- Section shell: `rounded-xl border border-border bg-surface`; header is a full-width `<button aria-expanded aria-controls>` with `ChevronRight` (rotates 90° when open), title in `Heading` (16px/600), a count pill (`text-xs font-semibold text-muted bg-surface-elevated border border-border rounded-full px-2 py-0.5`), and on editable tiers `{selected}/{total} selected` in mono 12px muted.
+- Section shell: `rounded-xl border border-border bg-surface`; header is a full-width `<button aria-expanded aria-controls>` with `ChevronRight` (rotates 90° when open), title in `Heading` (16px/600), a count pill (`text-xs font-semibold text-muted bg-surface-elevated border border-border rounded-full px-2 py-1`), and on editable tiers `{selected}/{total} selected` in mono 12px muted.
 - Sections with zero items (after filters) are hidden. If **all** tiers have zero items because the plan itself is empty → global empty state ("No upgrade items found"). If tiers have items but the filter/search removes all → filtered-empty state with `Clear filters`.
 - When search or a filter is active, every section with ≥1 matching item auto-expands (even if the user had collapsed it or it is a default-collapsed tier); clearing the filter restores per-section default/user state. Otherwise the user's collapse/expand choice persists for the tab session.
 - Empty tier behavior is never rendered as an empty box; it is omitted.
 
 ### 6. Plan item card anatomy (D-07, D-11, D-18, D-21)
 
-Card: `rounded-lg border border-border bg-surface-elevated` (`opacity-70` on the summary text when the item is toggled OFF/deferred). Summary row (`p-4 flex flex-wrap items-start gap-3`):
+Card: `rounded-lg border border-border bg-surface-elevated` (`opacity-70` on the summary text when the item is toggled OFF/deferred). Summary row (`p-4 flex flex-wrap items-start gap-4`):
 
 1. **Independent checkbox toggle** — native `<input type="checkbox">` inside a `min-h-[44px] min-w-[44px]` label hit area; checked = selected, unchecked = deferred; `aria-label` per Copywriting Contract; disabled (read-only visual, `Lock` indicator) in the approved/cancelled snapshot; disabled unchecked with `AlertTriangle` + label `Not selectable` when server sets `selectable: false`. Turning the checkbox toggles through the cascade rules in §7.
 2. **Title block** — item `title` at 14px/600; kind/category chip (mono 12px muted or neutral chip): `Dependency`, `Runtime`, `Syntax`, `Stdlib`, `SDK API`, `Build hazard`, `Manifest warning`.
@@ -291,12 +291,12 @@ Card: `rounded-lg border border-border bg-surface-elevated` (`opacity-70` on the
 5. **Grounding chip** — grounded: `BookOpen` + `{n} citation(s)` in neutral chip; ungrounded: `AlertTriangle` + `Ungrounded` warning chip (D-18). Informational rows use `Info`, no severity.
 6. **Expand control** — chevron button (`aria-expanded`, `aria-label="Show details for {title}"`) at the row end; clicking the title area (not the checkbox) also expands. Items are collapsed by default; expansion state is kept per item ID in the tab session.
 
-Expanded detail (`border-t border-border p-4 pt-3 space-y-4`, `bg-background/40` well):
+Expanded detail (`border-t border-border p-4 space-y-4`, `bg-background/40` well):
 
 - Optional server-provided `summary` (plain-language rationale; LLM optional per D-09 — UI renders it only when present, never derives it).
 - **Linked findings (`{n}`):** label uppercase 12px/600 muted. Rows: severity dot/chip + rule/code in mono (`UP035`, CVE id, etc.) + finding title (Body 14px) + exact `file_path:line` in `font-mono text-xs text-accent break-all` (1-based line from AST/CST; `title` attribute with the full path). Finding `detail`/notes in muted text. Show at most **8** findings, then `Show {n} more findings`; `Show fewer` collapses.
 - **Documentation citations (`{n}`):** label uppercase 12px/600 muted. Each citation: source label chip (`Playbook`/`PyPI metadata`/`Context7`/`Web search`), title (Body 14px, wraps), version pin `v{version}` + `accessed {YYYY-MM-DD}` in mono 12px muted, external-link anchor (`ExternalLink` icon, `href={url}`, `target="_blank" rel="noopener noreferrer"`); if `discrepancy` → amber badge with the discrepancy copy. At most **8** citations then `Show {n} more citations`.
-- **Ungrounded block** (zero citations): `rounded-lg border p-3` — warning tone (`border-warning/40 bg-warning/10`) for mechanical items, danger tone (`border-danger/40 bg-danger/10`) for breaking SDK blockers; icon + copy + `Reason: {reason_label} · checked {timestamp}` from the Copywriting reason map.
+- **Ungrounded block** (zero citations): `rounded-lg border p-4` — warning tone (`border-warning/40 bg-warning/10`) for mechanical items, danger tone (`border-danger/40 bg-danger/10`) for breaking SDK blockers; icon + copy + `Reason: {reason_label} · checked {timestamp}` from the Copywriting reason map.
 - **Notes** (`notes[]`): muted informational bullets, displayed as footnotes — never a fifth severity (D-11).
 - **Cascade linkage notes:** auto-deferred child shows `Deferred — linked dependency {parent} is turned off.`; manually re-enabled child while parent is off shows `Link2Off` + warning copy `Manually re-enabled while linked dependency {parent} is off. Changes may be incomplete.` (amber).
 - **Informational findings tier rows:** read-only cards with `Info` chip, title, detail, optional `file_path:line`; no checkbox, no detail expansion toggle beyond static text, not counted in totals.
@@ -320,8 +320,8 @@ The module has **no React imports** so it can be unit-tested with `node --test w
 
 ### 8. Approval action bar, blocker acknowledgement, and 409 conflict (D-12, D-13, D-14)
 
-- **Action bar** (only when `AWAITING_APPROVAL` and no approval): `sticky bottom-0 z-10 rounded-xl border border-border bg-surface/95 backdrop-blur px-4 py-3 flex flex-wrap items-center justify-between gap-3` inside the tab panel.
-  - Left: selection summary (`Selected {x} of {y} · {z} deferred`) + deferred-blocker notice (amber, with `AlertTriangle`) when `requiredAckIds` exist. Use `aria-live="polite"`.
+- **Action bar** (only when `AWAITING_APPROVAL` and no approval): `sticky bottom-0 z-10 rounded-xl border border-border bg-surface/95 backdrop-blur px-4 py-2 flex flex-wrap items-center justify-between gap-4` inside the tab panel.
+  - Left: selection summary (`{selected} of {total} selected · {deferred} deferred`) + deferred-blocker notice (amber, with `AlertTriangle`) when `requiredAckIds` exist. Use `aria-live="polite"`.
   - Right: `Request re-plan` (secondary outline), `Reject / Cancel run` (outline danger `border-danger/40 bg-danger/10 text-danger`), `Approve selected items` (primary `bg-accent text-accent-foreground rounded-lg px-4 py-2 text-xs font-semibold` with `Check` icon).
   - Primary disabled when `selectedCount === 0` or approval mutation is pending (`Approving…`).
 - **Approval submission flow:**
@@ -329,14 +329,14 @@ The module has **no React imports** so it can be unit-tested with `node --test w
   2. Configured modal: `rounded-xl border border-border bg-surface p-6 max-w-md w-[calc(100%-2rem)]`, `role="dialog" aria-modal="true"`, focus trap + Escape/backdrop close (disabled while pending). Lists each required blocker item (severity chip + title + `file_path:line` if present); a required checkbox `I understand these blockers will be deferred` gates the confirm button `Acknowledge & approve`; cancel `Back to plan`.
   3. Confirm → `POST runs/{runId}/approval` with the revision's `id` + `content_hash`, sorted `selected_item_ids`, sorted `acknowledged_blocker_ids: requiredAckIds`, and `target_python` from the loaded revision.
   4. Success → invalidate `["run", runId]` and `["run-audit", runId]`; the UI renders the approved snapshot (§9). Do not keep editable drafts.
-  5. 409 response → surface the **StaleRevisionModal** (copy in Copywriting Contract) and set a sticky stale-conflict state: the action bar's approve button is disabled/replaced by the `Reload latest plan` button until the user reloads. `Reload latest plan` refetches run + audit, discards local selection/overrides (per revision-change reset), clears the conflict, and restores editable defaults for the latest revision. `Dismiss` closes the modal but keeps the reload banner and disabled approve until reload. Never retry approval with the stale hash.
+  5. 409 response → surface the **StaleRevisionModal** (copy in Copywriting Contract) and set a sticky stale-conflict state: the action bar's approve button is disabled/replaced by the `Reload latest plan` button until the user reloads. `Reload latest plan` refetches run + audit, discards local selection/overrides (per revision-change reset), clears the conflict, and restores editable defaults for the latest revision. `Dismiss notice` closes the modal but keeps the reload banner and disabled approve until reload. Never retry approval with the stale hash.
   6. 422/500/network error → inline danger banner inside the action bar (`{server detail} Your selections are preserved — adjust and try again.`); selection is untouched; the user can retry.
   7. Double-submit guard: disable buttons + modal confirm while pending; approval rows are immutable server-side.
 - **Client never recomputes hash**; any 409 payload `{detail, current_revision_id, current_content_hash}` is only used to prompt reload (the reload uses the audit endpoint, not the conflict payload).
 
 ### 9. Approved snapshot (read-only, D-15, D-21) and cancelled/failed states
 
-- When `run.status === "PREPARING_SANDBOX"` with an `approval`, render an **approved banner** card (`rounded-xl border border-success/40 bg-success/10 p-4 flex items-start gap-3`): `CheckCircle2` success icon + `Display` heading `Plan approved — run parked awaiting Stage 2` + meta line (`Approved by {approver} at {timestamp} · Revision {revision} · Hash {short_hash} · Target Python {target}`); if `acknowledged_blockers.length > 0`, append a chip/line `Deferred blockers acknowledged: {n}`. Include the lock note `Approved plans are locked. Changes are not allowed after approval.`
+- When `run.status === "PREPARING_SANDBOX"` with an `approval`, render an **approved banner** card (`rounded-xl border border-success/40 bg-success/10 p-4 flex items-start gap-2`): `CheckCircle2` success icon + `Display` heading `Plan approved — run parked awaiting Stage 2` + meta line (`Approved by {approver} at {timestamp} · Revision {revision} · Hash {short_hash} · Target Python {target}`); if `acknowledged_blockers.length > 0`, append a chip/line `Deferred blockers acknowledged: {n}`. Include the lock note `Approved plans are locked. Changes are not allowed after approval.`
 - The same tiered sections, filter/search, and expansion remain usable for inspection, but: checkboxes are rendered disabled with their approved state (locked; no cascade), target selector is disabled at the approved target, and the action bar / re-plan / cancel controls are **absent**.
 - `CANCELLED`: danger banner `Run cancelled — plan review is closed.`; if an audit/plan revision exists render it read-only as above (no action bar); otherwise render `Run cancelled before a plan was generated.`
 - `FAILED`: keep `error_summary` visible above the tabs; Audit & Plan renders the last read-only revision if one exists, else the error/empty state; no action bar.
@@ -380,7 +380,7 @@ Applicable state considerations resolved: 14 covered, 2 backstop, 0 unresolved.
 | empty | static-content (runtime signals) | ✅ covered | No detected signals renders `Current Python: not detected (no requires-python, .python-version, Dockerfile, or CI signals).` and disables the `All signals (0)` disclosure. |
 | loading | list-collection (audit fetch) | ✅ covered | While `["run-audit", runId]` is loading render 3 skeleton card rows (`animate-pulse`, `rounded-lg bg-surface-elevated`); while `AUDITING`/`PLANNING` render the planning placeholder (`Loader2 animate-spin` + copy) and no stale items. |
 | loading | interactive-control | ✅ covered | Approve / Request re-plan / Cancel buttons and dialog confirms disable and show pending labels (`Approving…`, `Requesting re-plan…`, `Cancelling…`) during mutations; target presets are disabled while recomputing. |
-| error | list-collection (audit load) | ✅ covered | Load failure renders the error card with a `Retry` button (`Couldn't load the audit report and plan…`); a 409 renders the "Plan revision changed" modal and disables approve until `Reload latest plan`. |
+| error | list-collection (audit load) | ✅ covered | Load failure renders the error card with a `Retry loading plan` button (`Couldn't load the audit report and plan…`); a 409 renders the "Plan revision changed" modal and disables approve until `Reload latest plan`. |
 | error | form (approval/cancel/replan submission) | ✅ covered | 422/500/network failures render an inline danger banner using the server `detail` and preserve selections; dialog errors render inside the dialog; 409 on replan/cancel reloads run status. |
 | populated | list-collection | ✅ covered | Four collapsible tier sections in fixed order (Blockers, Breaking SDK & Dependency Migrations, Safe Syntax & Runtime Upgrades, Informational audit findings) with counts; item cards show toggle, title, kind, current→target versions, severity chip, grounding chip; details expand to findings (`file:line`) and version-pinned citations. |
 | partial | list-collection | ✅ covered | Ungrounded items show the warning/blocker badge plus `Reason: … · checked {timestamp}`; unparsable/unknown manifests appear as explicit findings with `file_path`; missing current Python renders `Not detected`; deferred items keep their card at `opacity-70` with the deferred note. |
