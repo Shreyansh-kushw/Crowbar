@@ -1148,47 +1148,55 @@ Also export `approvalPreflight(plan, selection, ackIds)` returning `canSubmit = 
 | A13 | Optional LLM summarizer is out of scope for required Phase 2 behavior; no LLM client/dependency is assumed and D-09 requires zero-key operation | Pattern 4 / Standard Stack | Planner might add LLM dependency/latency; should treat as optional/no-op extension |
 | A14 | PyPI metadata/Context7 cache TTL values, retry counts, and size/timeout caps are implementation choices; proposed defaults are not validated against production load | Pattern 4 | Cache staleness or DoS thresholds need tuning; keep configurable |
 
-## Open Questions
+## Open Questions (RESOLVED)
 
 1. **Retain or replace `build_phase1_graph`?**
    - What we know: `graph.py` labels `inventory_audit_node` as a Phase 1 stub to be replaced (`backend/src/crowbar/orchestrator/graph.py:158-163`), and `tasks.py` hardcodes `build_phase1_graph` (`tasks.py:19`, `tasks.py:85`). The Phase 1 recovery test builds the Phase 1 graph and asserts `COMPLETED` (`backend/tests/test_state_machine_and_recovery.py:607-742`).
    - What's unclear: whether the planner wants to keep `build_phase1_graph` for backward-compatible node/helper tests or fully replace the graph shape.
    - Recommendation: Rename/replace to a single Stage 1 graph builder (`build_stage1_graph`, or keep the name `build_phase1_graph` to avoid churn) and update the recovery test to assert resume to `AWAITING_APPROVAL`; don't keep two graph definitions long-term.
+   - RESOLVED: Keep `build_phase1_graph` name to avoid churn; `02-09` replaces its node set with Stage 1 nodes (audit/plan/approval gate) while preserving the builder name and helper surface for Phase 1 recovery tests.
 
 2. **`phase_scope` value for Phase 2 runs.**
    - What we know: Phase 1 run creation sets `phase_scope="foundation"` (`backend/src/crowbar/api/repos.py:343-345`, as recorded during exploration).
    - What's unclear: whether existing runs/rows should keep `"foundation"` and be audited by Stage 1, or a new scope string ("audit" / "stage1") is introduced. `RunSummaryResponse` exposes `phase_scope: str` (`api/repos.py:71` in the earlier read).
    - Recommendation: Keep `"foundation"` for compatibility unless the roadmap defines scope names; derive Stage 1 behavior from `RunState`/graph, not `phase_scope`.
+   - RESOLVED: Keep `"foundation"` for existing runs; Stage 1 behavior is derived from `RunState`/graph per D-12/D-15, not from `phase_scope` (02-04/02-09).
 
 3. **Target Python below the inferred current version.**
    - What we know: D-02 allows presets 3.10–3.14 with default 3.12; D-01 resolves a `current_python`.
    - What's unclear: whether selecting a target lower than `current_python` should be blocked or merely warned (target-dependent checks are defined for upgrade direction).
    - Recommendation: Allow all presets (contract says presets 3.10–3.14) but surface a clear "target lower than inferred current" warning in plan metadata and UI; server still deterministically computes for the chosen target.
+   - RESOLVED: All presets 3.10–3.14 are allowed; `runtime_infer.validate_target_python` accepts them, and `build_plan`/`recompute_target_findings` compute deterministically for the chosen target with a warning metadata note when target < current (D-02, D-22).
 
 4. **Playbook frontmatter/pattern schema exact shape.**
    - What we know: D-17 requires structured Markdown with frontmatter (package, version range, breaking patterns, citations) and an expandable loader. D-05/D-16/D-17 lock behavior, not field names.
    - What's unclear: final field names (`version_spec` vs `target_version_range`), AST selector vocabulary, and how much prose body is shown vs structured patterns.
    - Recommendation: Define a small Pydantic model in `audit/contracts.py`, validate all seven bundled files at load/test time, and keep selectors declarative (import/call/decorator/attribute symbol patterns) so switching AST vs libcst/ast-grep doesn't change data.
+   - RESOLVED: Pydantic `PlaybookSpec` model in `audit/contracts.py` with fields `package`, `version_spec`, `breaking_patterns`, `citations`; `playbooks/loader.py` validates all seven bundled Markdown files at load (02-03); selectors are declarative import/call/decorator/attribute patterns.
 
 5. **Live Postgres migration + checkpoint verification in Phase 2.**
    - What we know: Docker daemon is not running in this research environment; backend tests pass (66 passed, 1 skipped) with fakes/MemorySaver; `alembic/env.py` excludes LangGraph tables (`alembic/env.py:24-42`).
    - What's unclear: whether the execution environment will have Postgres for running `alembic upgrade head` and exercising a real `AsyncPostgresSaver` resume.
    - Recommendation: Keep unit tests fake-based (fast, no services) and add an optional integration test/Compose UAT step + `checkpoint:human-verify` in the plan for the migration and real interrupt round-trip.
+   - RESOLVED: Unit tests are fake-based/MemorySaver (02-04/02-09); `02-04` Task 1 includes `alembic heads` verification; a Compose-level integration/human checkpoint for live Postgres `AsyncPostgresSaver` resume is deferred to Phase 3 (Docker-dependent).
 
 6. **Context7 auth and Tavily key in deployment.**
    - What we know: Context7 public MCP endpoint worked without a key in probe; Tavily was not called without a key; D-19 requires env-gated optional adapters.
    - What's unclear: whether production Compose will supply Context7/Tavily credentials; whether Context7 needs a Bearer header/tool args key.
    - Recommendation: Treat both as optional; default disabled; add env vars to `.env.example` and `compose.yaml` pass-through with empty defaults; ensure the audit completes with both disabled (tested).
+   - RESOLVED: Both adapters default disabled with env-gated flags (`context7_enabled`, `tavily_enabled`) and empty-default env vars in `.env.example`/`compose.yaml` (02-01/02-07); audit completes with both disabled via playbook→PyPI fallback.
 
 7. **Release-notes grounding depth (DOCS-01).**
    - What we know: PyPI JSON has no free-text release notes; only `project_urls` and metadata.
    - What's unclear: whether Phase 2 should fetch a changelog URL from `project_urls` (extra SSRF surface) or only cite it as metadata.
    - Recommendation: For v1, attach the changelog URL as a version-pinned metadata citation without fetching arbitrary pages; rely on curated playbooks + Context7 for prose guidance.
+   - RESOLVED: Attach `project_urls` changelog/documentation URLs as version-pinned metadata citations only (never fetch arbitrary pages; SSRF blocked by http(s)-only URL validation); prose guidance comes from curated playbooks + Context7 (02-07 Task 1).
 
 8. **Optional LLM summary seam.**
    - What we know: D-09 permits optional plain-language summaries only, and Stage 1 must work with no LLM key.
    - What's unclear: whether Phase 2 should even include the optional hook or leave it out.
    - Recommendation: Leave the LLM summarizer out of Phase 2 implementation unless trivial to add behind a pure post-processing hook that cannot mutate plan structure; prioritize the deterministic pipeline and UI.
+   - RESOLVED: LLM summarizer left out of Phase 2; no LLM client/dependency assumed, zero-key operation enforced (D-09); optional summary hook deferred to a later phase (02-08 Task 3 notes `summary` is caller-supplied only, never generated).
 
 ## Environment Availability
 
