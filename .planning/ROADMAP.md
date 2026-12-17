@@ -52,7 +52,22 @@ Plans:
   2. Audit report flags deprecated Python syntax and stdlib usages, outdated or yanked PyPI releases, known CVEs, PEP 517/C-extension build hazards, and breaking third-party SDK call sites mapped to exact file paths and line numbers.
   3. Upgrade plan items attach version-pinned documentation citations sourced from PyPI JSON/PEP 691 metadata, curated Markdown migration playbooks, and Context7 MCP or web search fallback.
   4. Run execution pauses durably at `AWAITING_APPROVAL` with zero code edits or target execution until the user inspects the structured audit report, selectively toggles individual items on/off, and submits approval.
-**Plans:** TBD
+**Plans:** 13 plans
+
+Plans:
+- [ ] 02-01-PLAN.md — Env-gated docs-grounding config, package-legitimacy gate & static-audit runtime dependencies
+- [ ] 02-02-PLAN.md — Static audit contracts, git-tracked scope, manifest parsing/grouping, canary fixtures & runtime inference
+- [ ] 02-03-PLAN.md — Curated migration playbook catalog (Pydantic, SQLAlchemy, Django, FastAPI, OpenAI, boto3, Python) & validated loader
+- [ ] 02-04-PLAN.md — Audit report / plan revision / approval snapshot / run command queue / doc cache models & Alembic 0002
+- [ ] 02-05-PLAN.md — Ruff/vermin/AST deprecated-syntax & stdlib detection plus exact file:line SDK call-site mapping
+- [ ] 02-06-PLAN.md — Outdated/yanked PyPI metadata, static pip-audit CVE scan & PEP 517/C-extension build hazards
+- [ ] 02-07-PLAN.md — Hybrid docs grounding chain (playbook → PyPI JSON/PEP 691 → Context7 MCP → Tavily) with doc_cache TTL/ETag
+- [ ] 02-08-PLAN.md — Deterministic plan builder: UUIDv5 items, canonical hash, tiers, default selection, cascade graph & target recompute
+- [ ] 02-09-PLAN.md — Stage 1 audit → plan → durable interrupt graph, worker command resume & parked-run reconciliation exclusion
+- [ ] 02-10-PLAN.md — GET audit, hash-pinned approval (409/422/ack/snapshot), re-plan & cancel API routes with enqueue-after-commit
+- [ ] 02-11-PLAN.md — Pure TypeScript selection model: defaults, cascade-off/override, filters, preflight/ack gating & target presets
+- [ ] 02-12-PLAN.md — Read-only Audit & Plan tab: two-tab shell, attention badge, tiered cards, citations & Phase 2 StageStepper
+- [ ] 02-13-PLAN.md — Approval action bar, blocker ack / 409 stale revision / re-plan / cancel dialogs & locked approved snapshots
 **UI hint**: yes
 
 ### Phase 3: Isolated Docker Sandbox & Baseline Characterization
