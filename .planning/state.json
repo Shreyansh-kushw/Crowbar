@@ -1,0 +1,38 @@
+{
+  "contract": "1.0.0",
+  "flavor": "core",
+  "milestone": "v1.0",
+  "phases": [
+    {
+      "number": "1",
+      "name": "Control Plane Foundation, Auth & Durable State Machine",
+      "status": "complete"
+    },
+    {
+      "number": "2",
+      "name": "Stage 1 Static Audit, Hybrid Docs Grounding & Approval Gate",
+      "status": "pending"
+    },
+    {
+      "number": "3",
+      "name": "Isolated Docker Sandbox & Baseline Characterization",
+      "status": "pending"
+    },
+    {
+      "number": "4",
+      "name": "Stage 2 Hybrid Migration Engine",
+      "status": "pending"
+    },
+    {
+      "number": "5",
+      "name": "Verification Integrity, Diff Viewer & GitHub PR Delivery",
+      "status": "pending"
+    }
+  ],
+  "next": {
+    "command": "/gsd-progress --next",
+    "label": "Advance to the next step",
+    "reason": "Phase 2 of 5 · executing"
+  },
+  "updated_at": "2026-12-17T14:33:15.110Z"
+}
