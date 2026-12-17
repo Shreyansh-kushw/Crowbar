@@ -46,6 +46,19 @@ class Settings(BaseSettings):
     crowbar_public_url: str = Field(default="http://localhost:3000")
     crowbar_version: str = Field(default=__version__)
 
+    # Optional documentation-grounding adapters (D-19). Both default to disabled so
+    # the control plane starts with zero external doc-lookup credentials; keys are
+    # never logged or echoed in validation errors.
+    context7_enabled: bool = Field(default=False)
+    context7_mcp_url: str = Field(default="https://mcp.context7.com/mcp")
+    context7_api_key: str = Field(default="")
+    context7_timeout_s: float = Field(default=15.0, gt=0)
+    tavily_enabled: bool = Field(default=False)
+    tavily_api_key: str = Field(default="")
+    tavily_timeout_s: float = Field(default=15.0, gt=0)
+    doc_lookup_timeout_s: float = Field(default=15.0, gt=0)
+    doc_cache_ttl_seconds: int = Field(default=86400, ge=1)
+
     @model_validator(mode="after")
     def _validate_required_secrets(self) -> Settings:
         self.crowbar_encryption_key = self.crowbar_encryption_key.strip()

@@ -36,6 +36,16 @@ services:
       GITHUB_OAUTH_CLIENT_ID: ${GITHUB_OAUTH_CLIENT_ID:-}
       GITHUB_OAUTH_CLIENT_SECRET: ${GITHUB_OAUTH_CLIENT_SECRET:-}
       CROWBAR_PUBLIC_URL: ${CROWBAR_PUBLIC_URL:-http://localhost:3000}
+      # Optional documentation grounding (D-19); disabled/blank by default.
+      CONTEXT7_ENABLED: ${CONTEXT7_ENABLED:-false}
+      CONTEXT7_MCP_URL: ${CONTEXT7_MCP_URL:-https://mcp.context7.com/mcp}
+      CONTEXT7_API_KEY: ${CONTEXT7_API_KEY:-}
+      CONTEXT7_TIMEOUT_S: ${CONTEXT7_TIMEOUT_S:-15}
+      TAVILY_ENABLED: ${TAVILY_ENABLED:-false}
+      TAVILY_API_KEY: ${TAVILY_API_KEY:-}
+      TAVILY_TIMEOUT_S: ${TAVILY_TIMEOUT_S:-15}
+      DOC_LOOKUP_TIMEOUT_S: ${DOC_LOOKUP_TIMEOUT_S:-15}
+      DOC_CACHE_TTL_SECONDS: ${DOC_CACHE_TTL_SECONDS:-86400}
     volumes:
       - workspaces:/var/lib/crowbar/workspaces
     depends_on:
@@ -75,6 +85,16 @@ services:
       GITHUB_OAUTH_CLIENT_ID: ${GITHUB_OAUTH_CLIENT_ID:-}
       GITHUB_OAUTH_CLIENT_SECRET: ${GITHUB_OAUTH_CLIENT_SECRET:-}
       CROWBAR_PUBLIC_URL: ${CROWBAR_PUBLIC_URL:-http://localhost:3000}
+      # Optional documentation grounding (D-19); disabled/blank by default.
+      CONTEXT7_ENABLED: ${CONTEXT7_ENABLED:-false}
+      CONTEXT7_MCP_URL: ${CONTEXT7_MCP_URL:-https://mcp.context7.com/mcp}
+      CONTEXT7_API_KEY: ${CONTEXT7_API_KEY:-}
+      CONTEXT7_TIMEOUT_S: ${CONTEXT7_TIMEOUT_S:-15}
+      TAVILY_ENABLED: ${TAVILY_ENABLED:-false}
+      TAVILY_API_KEY: ${TAVILY_API_KEY:-}
+      TAVILY_TIMEOUT_S: ${TAVILY_TIMEOUT_S:-15}
+      DOC_LOOKUP_TIMEOUT_S: ${DOC_LOOKUP_TIMEOUT_S:-15}
+      DOC_CACHE_TTL_SECONDS: ${DOC_CACHE_TTL_SECONDS:-86400}
       DOCKER_HOST: tcp://docker-socket-proxy:2375
     volumes:
       - workspaces:/var/lib/crowbar/workspaces
