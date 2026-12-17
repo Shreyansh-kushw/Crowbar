@@ -5,6 +5,7 @@ Revises: 0001_initial_schema
 Create Date: 2026-12-17 00:00:00.000000
 
 """
+
 from __future__ import annotations
 
 from collections.abc import Sequence
@@ -118,8 +119,54 @@ def upgrade() -> None:
         ["run_id", "created_at"],
     )
 
+    op.create_table(
+        "run_commands",
+        sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True, nullable=False),
+        sa.Column(
+            "run_id",
+            postgresql.UUID(as_uuid=True),
+            sa.ForeignKey("runs.id", ondelete="CASCADE"),
+            nullable=False,
+        ),
+        sa.Column("kind", sa.String(length=16), nullable=False),
+        sa.Column("payload_json", json_type, nullable=False),
+        sa.Column(
+            "status",
+            sa.String(length=16),
+            server_default="pending",
+            nullable=False,
+        ),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
+            nullable=False,
+        ),
+        sa.Column("consumed_at", sa.DateTime(timezone=True), nullable=True),
+        sa.CheckConstraint("kind IN ('approve', 'replan')", name="ck_run_commands_kind"),
+        sa.CheckConstraint(
+            "status IN ('pending', 'consumed', 'failed')",
+            name="ck_run_commands_status",
+        ),
+    )
+    op.create_index(
+        "ix_run_commands_run_id_status_created_at",
+        "run_commands",
+        ["run_id", "status", "created_at"],
+    )
+    op.create_index(
+        "uq_run_commands_one_pending_per_run",
+        "run_commands",
+        ["run_id"],
+        unique=True,
+        postgresql_where=sa.text("status = 'pending'"),
+    )
+
 
 def downgrade() -> None:
+    op.drop_index("uq_run_commands_one_pending_per_run", table_name="run_commands")
+    op.drop_index("ix_run_commands_run_id_status_created_at", table_name="run_commands")
+    op.drop_table("run_commands")
     op.drop_index("ix_run_approvals_run_id_created_at", table_name="run_approvals")
     op.drop_table("run_approvals")
     op.drop_index("ix_plan_revisions_run_id_revision_number", table_name="plan_revisions")

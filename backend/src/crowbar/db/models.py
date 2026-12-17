@@ -113,9 +113,7 @@ class Repository(Base):
         server_default=func.now(),
     )
 
-    github_connection: Mapped[GitHubConnection | None] = relationship(
-        back_populates="repositories"
-    )
+    github_connection: Mapped[GitHubConnection | None] = relationship(back_populates="repositories")
     runs: Mapped[list[Run]] = relationship(
         back_populates="repository",
         cascade="all, delete-orphan",
@@ -306,3 +304,44 @@ class RunApproval(Base):
         nullable=False,
         server_default=func.now(),
     )
+
+
+class RunCommand(Base):
+    """Durable worker command queue entry for approval and re-plan resume (D-12)."""
+
+    __tablename__ = "run_commands"
+    __table_args__ = (
+        CheckConstraint("kind IN ('approve', 'replan')", name="ck_run_commands_kind"),
+        CheckConstraint(
+            "status IN ('pending', 'consumed', 'failed')",
+            name="ck_run_commands_status",
+        ),
+        Index("ix_run_commands_run_id_status_created_at", "run_id", "status", "created_at"),
+        Index(
+            "uq_run_commands_one_pending_per_run",
+            "run_id",
+            unique=True,
+            postgresql_where=text("status = 'pending'"),
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    run_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("runs.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    payload_json: Mapped[dict[str, Any]] = mapped_column(_JSONType, nullable=False)
+    status: Mapped[str] = mapped_column(
+        String(16),
+        nullable=False,
+        default="pending",
+        server_default="pending",
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    )
+    consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

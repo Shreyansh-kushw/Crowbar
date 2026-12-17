@@ -10,14 +10,12 @@ from types import ModuleType
 from alembic.migration import MigrationContext
 from alembic.operations import Operations
 from sqlalchemy.dialects import postgresql
-from sqlalchemy.schema import CreateTable
+from sqlalchemy.schema import CreateIndex, CreateTable
 
-from crowbar.db.models import AuditReport, Base, PlanRevision, RunApproval
+from crowbar.db.models import AuditReport, Base, PlanRevision, RunApproval, RunCommand
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
-MIGRATION_0002_PATH = (
-    BACKEND_DIR / "alembic" / "versions" / "0002_stage1_audit_plan_approval.py"
-)
+MIGRATION_0002_PATH = BACKEND_DIR / "alembic" / "versions" / "0002_stage1_audit_plan_approval.py"
 
 
 def _load_migration(path: Path = MIGRATION_0002_PATH) -> ModuleType:
@@ -125,8 +123,9 @@ def test_audit_plan_approval_models_compile_postgresql_ddl() -> None:
     assert "FOREIGN KEY(audit_report_id) REFERENCES audit_reports (id) ON DELETE CASCADE" in (
         plan_ddl
     )
-    assert "CONSTRAINT uq_plan_revisions_run_id_revision_number UNIQUE (run_id, revision_number)" in (
-        plan_ddl
+    assert (
+        "CONSTRAINT uq_plan_revisions_run_id_revision_number UNIQUE (run_id, revision_number)"
+        in (plan_ddl)
     )
 
     approval_ddl = str(CreateTable(Base.metadata.tables["run_approvals"]).compile(dialect=dialect))
@@ -151,16 +150,70 @@ def test_migration_0002_revision_metadata() -> None:
     assert module.down_revision == "0001_initial_schema"
 
 
+def test_run_command_model_ddl_and_partial_unique_index() -> None:
+    """RunCommand carries check constraints, CASCADE FK and a partial unique index."""
+    assert RunCommand.__tablename__ == "run_commands"
+    table = Base.metadata.tables["run_commands"]
+    assert set(table.columns.keys()) == {
+        "id",
+        "run_id",
+        "kind",
+        "payload_json",
+        "status",
+        "created_at",
+        "consumed_at",
+    }
+    assert table.c.kind.nullable is False
+    assert table.c.status.nullable is False
+    assert table.c.consumed_at.nullable is True
+    assert table.c.status.server_default is not None
+
+    dialect = postgresql.dialect()
+    ddl = str(CreateTable(table).compile(dialect=dialect))
+    assert "CREATE TABLE run_commands" in ddl
+    assert "payload_json JSONB NOT NULL" in ddl
+    assert "FOREIGN KEY(run_id) REFERENCES runs (id) ON DELETE CASCADE" in ddl
+    assert "CONSTRAINT ck_run_commands_kind CHECK (kind IN ('approve', 'replan'))" in ddl
+    assert (
+        "CONSTRAINT ck_run_commands_status CHECK (status IN ('pending', 'consumed', 'failed'))"
+        in ddl
+    )
+    assert "DEFAULT 'pending'" in ddl
+
+    indexes = {index.name: index for index in table.indexes}
+    assert "ix_run_commands_run_id_status_created_at" in indexes
+    assert [
+        column.name for column in indexes["ix_run_commands_run_id_status_created_at"].columns
+    ] == [
+        "run_id",
+        "status",
+        "created_at",
+    ]
+
+    pending_index = indexes["uq_run_commands_one_pending_per_run"]
+    assert pending_index.unique is True
+    assert pending_index.dialect_options["postgresql"]["where"] is not None
+    pending_index_ddl = str(CreateIndex(pending_index).compile(dialect=dialect))
+    assert "CREATE UNIQUE INDEX uq_run_commands_one_pending_per_run" in pending_index_ddl
+    assert "ON run_commands (run_id)" in pending_index_ddl
+    assert "WHERE status = 'pending'" in pending_index_ddl
+
+
 def test_migration_0002_offline_upgrade_sql() -> None:
-    """Offline upgrade SQL creates the three tables, constraints and indexes."""
+    """Offline upgrade SQL creates the four tables, constraints and indexes."""
     sql = _render_migration_sql("upgrade")
-    for table_name in ("audit_reports", "plan_revisions", "run_approvals"):
+    for table_name in ("audit_reports", "plan_revisions", "run_approvals", "run_commands"):
         assert f"CREATE TABLE {table_name}" in sql
     assert "uq_audit_reports_run_id_report_hash" in sql
     assert "uq_plan_revisions_run_id_revision_number" in sql
     assert "uq_run_approvals_plan_revision_id" in sql
     assert "ix_plan_revisions_run_id_revision_number" in sql
     assert "ix_run_approvals_run_id_created_at" in sql
+    assert "ck_run_commands_kind" in sql
+    assert "ck_run_commands_status" in sql
+    assert "ix_run_commands_run_id_status_created_at" in sql
+    assert "CREATE UNIQUE INDEX uq_run_commands_one_pending_per_run" in sql
+    assert "WHERE status = 'pending'" in sql
     assert "ON DELETE CASCADE" in sql
     assert "JSONB" in sql
 
@@ -179,15 +232,20 @@ def test_migration_0002_offline_downgrade_order_and_table_exclusion() -> None:
 
     drop_positions = {
         table: sql.index(f"DROP TABLE {table}")
-        for table in ("run_approvals", "plan_revisions", "audit_reports")
+        for table in ("run_commands", "run_approvals", "plan_revisions", "audit_reports")
     }
+    assert drop_positions["run_commands"] < drop_positions["run_approvals"]
     assert drop_positions["run_approvals"] < drop_positions["plan_revisions"]
     assert drop_positions["plan_revisions"] < drop_positions["audit_reports"]
 
     approval_index_pos = sql.index("DROP INDEX ix_run_approvals_run_id_created_at")
     plan_index_pos = sql.index("DROP INDEX ix_plan_revisions_run_id_revision_number")
+    command_index_pos = sql.index("DROP INDEX ix_run_commands_run_id_status_created_at")
+    pending_index_pos = sql.index("DROP INDEX uq_run_commands_one_pending_per_run")
     assert approval_index_pos < drop_positions["run_approvals"]
     assert plan_index_pos < drop_positions["plan_revisions"]
+    assert command_index_pos < drop_positions["run_commands"]
+    assert pending_index_pos < drop_positions["run_commands"]
 
     for checkpoint_table in (
         "checkpoints",
