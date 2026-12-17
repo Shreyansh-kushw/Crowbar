@@ -345,3 +345,26 @@ class RunCommand(Base):
         server_default=func.now(),
     )
     consumed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class DocCache(Base):
+    """PostgreSQL TTL cache for external documentation and PyPI responses (D-19)."""
+
+    __tablename__ = "doc_cache"
+    __table_args__ = (
+        Index("ix_doc_cache_source_package_version", "source", "package", "version"),
+        Index("ix_doc_cache_expires_at", "expires_at"),
+    )
+
+    cache_key: Mapped[str] = mapped_column(String(512), primary_key=True)
+    source: Mapped[str] = mapped_column(String(32), nullable=False)
+    package: Mapped[str] = mapped_column(String(255), nullable=False)
+    version: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    response_json: Mapped[dict[str, Any]] = mapped_column(_JSONType, nullable=False)
+    etag: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    fetched_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

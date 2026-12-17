@@ -162,8 +162,34 @@ def upgrade() -> None:
         postgresql_where=sa.text("status = 'pending'"),
     )
 
+    op.create_table(
+        "doc_cache",
+        sa.Column("cache_key", sa.String(length=512), primary_key=True, nullable=False),
+        sa.Column("source", sa.String(length=32), nullable=False),
+        sa.Column("package", sa.String(length=255), nullable=False),
+        sa.Column("version", sa.String(length=64), nullable=True),
+        sa.Column("response_json", json_type, nullable=False),
+        sa.Column("etag", sa.String(length=255), nullable=True),
+        sa.Column(
+            "fetched_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
+            nullable=False,
+        ),
+        sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
+    )
+    op.create_index(
+        "ix_doc_cache_source_package_version",
+        "doc_cache",
+        ["source", "package", "version"],
+    )
+    op.create_index("ix_doc_cache_expires_at", "doc_cache", ["expires_at"])
+
 
 def downgrade() -> None:
+    op.drop_index("ix_doc_cache_expires_at", table_name="doc_cache")
+    op.drop_index("ix_doc_cache_source_package_version", table_name="doc_cache")
+    op.drop_table("doc_cache")
     op.drop_index("uq_run_commands_one_pending_per_run", table_name="run_commands")
     op.drop_index("ix_run_commands_run_id_status_created_at", table_name="run_commands")
     op.drop_table("run_commands")
