@@ -21,6 +21,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
@@ -214,3 +215,94 @@ class RunEvent(Base):
     )
 
     run: Mapped[Run] = relationship(back_populates="events")
+
+
+class AuditReport(Base):
+    """Immutable Stage 1 static audit report snapshot for a run (D-12, D-13)."""
+
+    __tablename__ = "audit_reports"
+    __table_args__ = (
+        UniqueConstraint("run_id", "report_hash", name="uq_audit_reports_run_id_report_hash"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    run_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("runs.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    base_commit_sha: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    report_json: Mapped[dict[str, Any]] = mapped_column(_JSONType, nullable=False)
+    report_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    )
+
+
+class PlanRevision(Base):
+    """Append-only hash-pinned upgrade plan revision (D-13)."""
+
+    __tablename__ = "plan_revisions"
+    __table_args__ = (
+        UniqueConstraint(
+            "run_id",
+            "revision_number",
+            name="uq_plan_revisions_run_id_revision_number",
+        ),
+        Index("ix_plan_revisions_run_id_revision_number", "run_id", "revision_number"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    run_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("runs.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    revision_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    target_python: Mapped[str] = mapped_column(String(16), nullable=False)
+    audit_report_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("audit_reports.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    plan_json: Mapped[dict[str, Any]] = mapped_column(_JSONType, nullable=False)
+    content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    )
+
+
+class RunApproval(Base):
+    """Immutable approval snapshot pinning a plan revision and its content hash (D-12, D-13)."""
+
+    __tablename__ = "run_approvals"
+    __table_args__ = (
+        UniqueConstraint("plan_revision_id", name="uq_run_approvals_plan_revision_id"),
+        Index("ix_run_approvals_run_id_created_at", "run_id", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    run_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("runs.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    plan_revision_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("plan_revisions.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    plan_content_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    approver: Mapped[str] = mapped_column(String(128), nullable=False)
+    approved_item_ids: Mapped[list[str]] = mapped_column(_JSONType, nullable=False)
+    acknowledged_blockers: Mapped[list[str]] = mapped_column(_JSONType, nullable=False)
+    snapshot_json: Mapped[dict[str, Any]] = mapped_column(_JSONType, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    )
